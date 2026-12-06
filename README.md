@@ -13,7 +13,7 @@ DeepSeek Harness（DSH）桌面插件：在输入框右侧、发送键同排加�
 用 DSH 的插件管理器安装本目录（绝对路径），**不要**手改 profile 的 `package.json` / `cordis.patch.yml`：
 
 ```
-plugin_manager(action="install_bundle", target="/Users/vigor/Vibecoding/dsh-prompt-enhance-local")
+plugin_manager(action="install_bundle", target="/path/to/dsh-prompt-enhance-local")
 ```
 
 确认激活：
@@ -44,14 +44,14 @@ plugin_manager(action="set_plugin", target="include:prompt-enhance", enabled=tru
 
 ## 接口契约
 
-`POST /prompt-enhance/enhance`，body `{ "text": string, "model"?: string }`，HTTP **恒 200**（业务失败靠 `success:false`）：
+`POST /prompt-enhance/enhance`，body `{ "text": string }`（始终使用当前 DSH `ctx.agentDefaultModel.currentSelection()` 默认模型路由），业务执行态返回 HTTP 200（由 `success` 字段区分成功/失败）：
 
 ```json
 { "success": true,  "text": "改写后的提示词" }
-{ "success": false, "text": "", "code": "empty_input|llm_unavailable|llm_error|forbidden|bad_request|unknown", "error": "..." }
+{ "success": false, "text": "", "code": "empty_input|llm_unavailable|llm_error|forbidden|bad_request|method_not_allowed|not_found|disabled|unknown", "error": "..." }
 ```
 
-非 POST → 405；坏 JSON → 400；跨站/伪造 Origin → 403；`config.enabled === false` → 409；空输入短路不调模型。
+门禁与协议错误：非 POST → `405`（`method_not_allowed`）；路径不匹配 → `404`（`not_found`）；坏 JSON 或超 256KB → `400`（`bad_request`）；跨站/伪造 Origin → `403`（`forbidden`）；`config.enabled === false` → `409`（`disabled`）；宿主 `connection` 栅栏缺失（fail-closed）→ `503`；空输入直接短路不调模型。
 
 ## 开发与测试
 
